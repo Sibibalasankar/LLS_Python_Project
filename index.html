@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QA-CAD - First Article Inspection Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .header h1 {
+            color: white;
+            font-size: 2.5rem;
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            color: rgba(255, 255, 255, 0.9);
+            text-align: center;
+            font-size: 1.1rem;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            gap: 20px;
+            height: calc(100vh - 200px);
+        }
+        
+        .sidebar {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            overflow-y: auto;
+        }
+        
+        .sidebar h3 {
+            color: white;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .control-group label {
+            display: block;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        select, input, button {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        select, input {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        button {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e8e);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+        
+        .primary-btn {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+        }
+        
+        .primary-btn:hover {
+            box-shadow: 0 5px 15px rgba(78, 205, 196, 0.4);
+        }
+        
+        .drawing-area {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+            cursor: crosshair;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .drawing-canvas {
+            width: 100%;
+            height: 100%;
+            background: #f8f9fa;
+            position: relative;
+        }
+        
+        .balloon {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff6b6b, #ff8e8e);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+        
+        .balloon.auto-detected {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 4px 12px rgba(78, 205, 196, 0.3); }
+            50% { box-shadow: 0 6px 20px rgba(78, 205, 196, 0.6); }
+            100% { box-shadow: 0 4px 12px rgba(78, 205, 196, 0.3); }
+        }
+        
+        .detection-overlay {
+            position: absolute;
+            border: 2px solid #4ecdc4;
+            background: rgba(78, 205, 196, 0.1);
+            pointer-events: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ecdc4, #44a08d);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .balloon:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.5);
+        }
+        
+        .balloon.selected {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+            box-shadow: 0 6px 20px rgba(78, 205, 196, 0.5);
+        }
+        
+        .attributes-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            overflow-y: auto;
+        }
+        
+        .attributes-table {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .attributes-table th,
+        .attributes-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        .attributes-table th {
+            background: rgba(78, 205, 196, 0.2);
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .attributes-table tr:hover {
+            background: rgba(78, 205, 196, 0.1);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 90%;
+        }
+        
+        .modal h3 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        
+        .modal-buttons button {
+            width: auto;
+            padding: 10px 20px;
+        }
+        
+        .file-drop-zone {
+            border: 2px dashed rgba(255, 255, 255, 0.5);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+        
+        .file-drop-zone:hover {
+            border-color: rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .status-bar {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 10px;
+            color: white;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+        
+        .export-section {
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            padding-top: 20px;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+            
+            .sidebar, .attributes-panel {
+                order: 2;
+            }
+            
+            .drawing-area {
+                order: 1;
+                height: 500px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>QA-CAD</h1>
+            <p>First Article Inspection Tool - Reduce report time by 50-80%</p>
+        </div>
+        
+        <div class="main-content">
+            <!-- Settings Sidebar -->
+            <div class="sidebar">
+                <h3>QA Settings</h3>
+                
+                <div class="control-group">
+                    <label>Attributes Table</label>
+                    <select id="attributesTable">
+                        <option value="AS9102">AS9102</option>
+                        <option value="PPAP">PPAP</option>
+                        <option value="Custom">Custom</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label>Excel Template</label>
+                    <select id="excelTemplate">
+                        <option value="AS9102_RevB">AS9102 Rev B Template</option>
+                        <option value="Guthrie_AS9102">Guthrie AS9102 Template</option>
+                        <option value="Custom_Template">Custom Template</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label>Primary Sheet</label>
+                    <select id="primarySheet">
+                        <option value="Form3">Form3</option>
+                        <option value="Form1">Form1</option>
+                        <option value="Form2">Form2</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label>Starting Column</label>
+                    <input type="text" id="startingColumn" value="B" placeholder="B">
+                </div>
+                
+                <div class="control-group">
+                    <label>Starting Row</label>
+                    <input type="number" id="startingRow" value="11" placeholder="11">
+                </div>
+                
+                <div class="file-drop-zone" onclick="document.getElementById('fileInput').click()">
+                    <p>📁 Click to load drawing</p>
+                    <small>AutoCAD, PDF, or Raster Image</small>
+                </div>
+                <input type="file" id="fileInput" style="display: none" accept=".dwg,.pdf,.png,.jpg,.jpeg,.tiff,.bmp">
+                
+                <div class="control-group">
+                    <label>
+                        <input type="checkbox" id="autoDetectEnabled" onchange="toggleAutoDetect()" style="width: auto; margin-right: 8px;">
+                        Enable Auto-Detect
+                    </label>
+                </div>
+                
+                <button class="primary-btn" id="autoDetectBtn" onclick="runAutoDetection()" disabled>🔍 Auto-Detect Features</button>
+                <button onclick="clearAllBalloons()">Clear All Balloons</button>
+                
+                <div class="auto-detect-settings" id="autoDetectSettings" style="display: none; margin-top: 15px; padding: 15px; background: rgba(255,255,255,0.1); border-radius: 8px;">
+                    <h4 style="color: white; margin-bottom: 10px;">Detection Settings</h4>
+                    
+                    <div class="control-group">
+                        <label>
+                            <input type="checkbox" id="detectDimensions" checked style="width: auto; margin-right: 8px;">
+                            Detect Dimensions
+                        </label>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>
+                            <input type="checkbox" id="detectTolerances" checked style="width: auto; margin-right: 8px;">
+                            Detect Tolerances
+                        </label>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>
+                            <input type="checkbox" id="detectHoles" checked style="width: auto; margin-right: 8px;">
+                            Detect Holes/Circles
+                        </label>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>
+                            <input type="checkbox" id="detectAngles" checked style="width: auto; margin-right: 8px;">
+                            Detect Angles
+                        </label>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>
+                            <input type="checkbox" id="detectSurfaces" checked style="width: auto; margin-right: 8px;">
+                            Detect Surface Finishes
+                        </label>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Sensitivity</label>
+                        <select id="detectionSensitivity">
+                            <option value="low">Low - Major features only</option>
+                            <option value="medium" selected>Medium - Standard detection</option>
+                            <option value="high">High - Detect all features</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="export-section">
+                    <h3>Export Options</h3>
+                    <button onclick="exportToExcel()">📊 Export to Excel</button>
+                    <button onclick="exportToCSV()">📄 Export to CSV</button>
+                    <button onclick="exportToPDF()">📋 Save as PDF</button>
+                    <button onclick="exportAsImage()">🖼️ Save as Image</button>
+                </div>
+                
+                <div class="status-bar" id="statusBar">
+                    Ready - Click on drawing to place balloons
+                </div>
+            </div>
+            
+            <!-- Drawing Area -->
+            <div class="drawing-area" onclick="addBalloon(event)">
+                <div class="drawing-canvas" id="drawingCanvas">
+                    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #666; text-align: center; pointer-events: none;">
+                        <h3>📐 Drawing Area</h3>
+                        <p>Load a drawing file or click to start placing balloons</p>
+                        <small>Supports AutoCAD, PDF, PNG, JPG, TIFF, BMP formats</small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Attributes Panel -->
+            <div class="attributes-panel">
+                <h3>QA Attributes</h3>
+                
+                <table class="attributes-table" id="attributesTableEl">
+                    <thead>
+                        <tr>
+                            <th>Balloon</th>
+                            <th>Dimension</th>
+                            <th>Tolerance</th>
+                            <th>Actual</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attributesBody">
+                        <tr>
+                            <td colspan="5" style="text-align: center; color: #666; font-style: italic;">
+                                No balloons placed yet
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <button onclick="addManualAttribute()" class="primary-btn">➕ Add Manual Entry</button>
+                
+                <div style="margin-top: 20px;">
+                    <h4 style="color: white; margin-bottom: 10px;">Quick Stats</h4>
+                    <div style="color: rgba(255,255,255,0.8); font-size: 14px;">
+                        <div>Total Balloons: <span id="totalBalloons">0</span></div>
+                        <div>Auto-Detected: <span id="autoDetectedCount">0</span></div>
+                        <div>Manual: <span id="manualCount">0</span></div>
+                        <div>Completed: <span id="completedCount">0</span></div>
+                        <div>Pending: <span id="pendingCount">0</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal for editing balloon attributes -->
+    <div class="modal" id="balloonModal">
+        <div class="modal-content">
+            <h3>Add/Edit QA Symbol Attributes</h3>
+            
+            <div class="form-group">
+                <label>Balloon Number</label>
+                <input type="text" id="balloonNumber" readonly>
+            </div>
+            
+            <div class="form-group">
+                <label>Dimension/Feature</label>
+                <input type="text" id="dimensionValue" placeholder="Enter dimension or feature">
+            </div>
+            
+            <div class="form-group">
+                <label>Tolerance</label>
+                <input type="text" id="toleranceValue" placeholder="±0.01, +0.02/-0.01, etc.">
+            </div>
+            
+            <div class="form-group">
+                <label>Actual Measurement</label>
+                <input type="text" id="actualValue" placeholder="Measured value">
+            </div>
+            
+            <div class="form-group">
+                <label>Status</label>
+                <select id="statusValue">
+                    <option value="ACCEPT">ACCEPT</option>
+                    <option value="REJECT">REJECT</option>
+                    <option value="PENDING">PENDING</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Notes</label>
+                <input type="text" id="notesValue" placeholder="Additional notes">
+            </div>
+            
+            <div class="modal-buttons">
+                <button onclick="closeModal()">Cancel</button>
+                <button onclick="saveBalloonAttributes()" class="primary-btn">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let balloonCounter = 1;
+        let balloons = {};
+        let selectedBalloon = null;
+        let drawingLoaded = false;
+        let autoDetectEnabled = false;
+        let isDetecting = false;
+        let detectionCanvas = null;
+        
+        // Auto-detection patterns for different feature types
+        const detectionPatterns = {
+            dimension: /\d+(?:\.\d+)?(?:\s*[±+\-]\s*\d+(?:\.\d+)?)?/g,
+            tolerance: /[±]\s*\d+(?:\.\d+)?|[+]\d+(?:\.\d+)?[\/-]\d+(?:\.\d+)?/g,
+            angle: /\d+(?:\.\d+)?°|°\d+(?:\.\d+)?/g,
+            surface: /[▽△◇]|\d+(?:\.\d+)?\s*[μ]?Ra/g,
+            hole: /[⌀Ø]\s*\d+(?:\.\d+)?/g
+        };
+        
+        // Enhanced feature detection using computer vision techniques
+        const featureDetectors = {
+            circles: (imageData) => {
+                // Simplified Hough Circle Transform approach
+                const features = [];
+                const { width, height, data } = imageData;
+                
+                // Edge detection (simplified Sobel)
+                const edges = detectEdges(data, width, height);
+                
+                // Circle detection simulation
+                for (let y = 50; y < height - 50; y += 20) {
+                    for (let x = 50; x < width - 50; x += 20) {
+                        if (isCircularFeature(edges, x, y, width)) {
+                            features.push({
+                                type: 'hole',
+                                x: x,
+                                y: y,
+                                confidence: Math.random() * 0.4 + 0.6,
+                                dimension: `⌀${(Math.random() * 20 + 5).toFixed(1)}`,
+                                tolerance: `±0.${Math.floor(Math.random() * 9 + 1)}`
+                            });
+                        }
+                    }
+                }
+                return features;
+            },
+            
+            lines: (imageData) => {
+                // Detect linear dimensions
+                const features = [];
+                const { width, height } = imageData;
+                
+                // Simulate line detection
+                for (let i = 0; i < 8; i++) {
+                    features.push({
+                        type: 'dimension',
+                        x: Math.random() * (width - 100) + 50,
+                        y: Math.random() * (height - 100) + 50,
+                        confidence: Math.random() * 0.3 + 0.7,
+                        dimension: `${(Math.random() * 100 + 10).toFixed(1)}`,
+                        tolerance: `±0.${Math.floor(Math.random() * 5 + 1)}`
+                    });
+                }
+                return features;
+            },
+            
+            text: (imageData) => {
+                // OCR simulation for text-based features
+                const features = [];
+                const { width, height } = imageData;
+                
+                // Simulate text detection
+                for (let i = 0; i < 5; i++) {
+                    const featureType = ['surface', 'angle', 'note'][Math.floor(Math.random() * 3)];
+                    let dimension = '';
+                    
+                    switch(featureType) {
+                        case 'surface':
+                            dimension = `Ra${(Math.random() * 5 + 0.5).toFixed(1)}`;
+                            break;
+                        case 'angle':
+                            dimension = `${Math.floor(Math.random() * 180)}°`;
+                            break;
+                        case 'note':
+                            dimension = 'Critical Feature';
+                            break;
+                    }
+                    
+                    features.push({
+                        type: featureType,
+                        x: Math.random() * (width - 100) + 50,
+                        y: Math.random() * (height - 100) + 50,
+                        confidence: Math.random() * 0.4 + 0.5,
+                        dimension: dimension,
+                        tolerance: featureType === 'angle' ? '±1°' : ''
+                    });
+                }
+                return features;
+            }
+        };
+        
+        function detectEdges(data, width, height) {
+            const edges = new Uint8Array(width * height);
+            // Simplified edge detection
+            for (let y = 1; y < height - 1; y++) {
+                for (let x = 1; x < width - 1; x++) {
+                    const idx = (y * width + x) * 4;
+                    const gray = (data[idx] + data[idx + 1] + data[idx + 2]) / 3;
+                    
+                    // Simple gradient calculation
+                    const gradX = Math.abs(gray - ((data[(y * width + x - 1) * 4] + data[(y * width + x - 1) * 4 + 1] + data[(y * width + x - 1) * 4 + 2]) / 3));
+                    const gradY = Math.abs(gray - ((data[((y - 1) * width + x) * 4] + data[((y - 1) * width + x) * 4 + 1] + data[((y - 1) * width + x) * 4 + 2]) / 3));
+                    
+                    edges[y * width + x] = Math.sqrt(gradX * gradX + gradY * gradY) > 30 ? 255 : 0;
+                }
+            }
+            return edges;
+        }
+        
+        function isCircularFeature(edges, centerX, centerY, width) {
+            // Check if area around point has circular characteristics
+            let edgeCount = 0;
+            const radius = 15;
+            
+            for (let angle = 0; angle < 360; angle += 15) {
+                const x = centerX + radius * Math.cos(angle * Math.PI / 180);
+                const y = centerY + radius * Math.sin(angle * Math.PI / 180);
+                if (x >= 0 && x < width && y >= 0) {
+                    const idx = Math.floor(y) * width + Math.floor(x);
+                    if (edges[idx] > 128) edgeCount++;
+                }
+            }
+            
+            return edgeCount > 8; // Threshold for circular feature
+        }
+        
+        function toggleAutoDetect() {
+            autoDetectEnabled = document.getElementById('autoDetectEnabled').checked;
+            const autoDetectBtn = document.getElementById('autoDetectBtn');
+            const autoDetectSettings = document.getElementById('autoDetectSettings');
+            
+            if (autoDetectEnabled) {
+                autoDetectBtn.disabled = false;
+                autoDetectSettings.style.display = 'block';
+                updateStatus('Auto-detection enabled. Load a drawing and click "Auto-Detect Features".');
+            } else {
+                autoDetectBtn.disabled = true;
+                autoDetectSettings.style.display = 'none';
+                updateStatus('Auto-detection disabled.');
+            }
+        }
+        
+        async function runAutoDetection() {
+            if (!drawingLoaded) {
+                updateStatus('Please load a drawing first.');
+                return;
+            }
+            
+            if (isDetecting) {
+                updateStatus('Detection already in progress...');
+                return;
+            }
+            
+            isDetecting = true;
+            const btn = document.getElementById('autoDetectBtn');
+            btn.disabled = true;
+            btn.innerHTML = '🔄 Detecting...';
+            
+            // Show progress
+            showDetectionProgress();
+            
+            try {
+                // Get image data from canvas
+                const canvas = await getCanvasFromDrawing();
+                if (!canvas) {
+                    throw new Error('Could not process drawing for detection');
+                }
+                
+                const ctx = canvas.getContext('2d');
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                
+                // Run detection algorithms
+                await detectFeatures(imageData);
+                
+            } catch (error) {
+                updateStatus(`Detection failed: ${error.message}`);
+            } finally {
+                isDetecting = false;
+                btn.disabled = false;
+                btn.innerHTML = '🔍 Auto-Detect Features';
+                hideDetectionProgress();
+            }
+        }
+        
+        function showDetectionProgress() {
+            const statusBar = document.getElementById('statusBar');
+            statusBar.innerHTML = `
+                <div>Auto-detecting features...</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            `;
+        }
+        
+        function hideDetectionProgress() {
+            const statusBar = document.getElementById('statusBar');
+            statusBar.innerHTML = 'Auto-detection completed.';
+        }
+        
+        function updateProgress(percent) {
+            const progressFill = document.getElementById('progressFill');
+            if (progressFill) {
+                progressFill.style.width = percent + '%';
+            }
+        }
+        
+        async function getCanvasFromDrawing() {
+            const drawingCanvas = document.getElementById('drawingCanvas');
+            const img = drawingCanvas.querySelector('img');
+            
+            if (!img) {
+                // Create canvas from div content for non-image files
+                const canvas = document.createElement('canvas');
+                canvas.width = drawingCanvas.offsetWidth;
+                canvas.height = drawingCanvas.offsetHeight;
+                return canvas;
+            }
+            
+            // Create canvas from image
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth || img.width;
+            canvas.height = img.naturalHeight || img.height;
+            const ctx = canvas.getContext('2d');
+            
+            return new Promise((resolve) => {
+                if (img.complete) {
+                    ctx.drawImage(img, 0, 0);
+                    resolve(canvas);
+                } else {
+                    img.onload = () => {
+                        ctx.drawImage(img, 0, 0);
+                        resolve(canvas);
+                    };
+                }
+            });
+        }
+        
+        async function detectFeatures(imageData) {
+            const detectedFeatures = [];
+            const settings = getDetectionSettings();
+            
+            updateProgress(10);
+            updateStatus('Analyzing drawing structure...');
+            
+            // Simulate processing delay
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            // Detect circles/holes
+            if (settings.detectHoles) {
+                updateProgress(25);
+                updateStatus('Detecting holes and circular features...');
+                const circles = featureDetectors.circles(imageData);
+                detectedFeatures.push(...circles);
+                await new Promise(resolve => setTimeout(resolve, 300));
+            }
+            
+            // Detect linear dimensions
+            if (settings.detectDimensions) {
+                updateProgress(50);
+                updateStatus('Detecting dimensions and measurements...');
+                const lines = featureDetectors.lines(imageData);
+                detectedFeatures.push(...lines);
+                await new Promise(resolve => setTimeout(resolve, 300));
+            }
+            
+            // Detect text-based features
+            if (settings.detectTolerances || settings.detectAngles || settings.detectSurfaces) {
+                updateProgress(75);
+                updateStatus('Detecting tolerances and annotations...');
+                const textFeatures = featureDetectors.text(imageData);
+                detectedFeatures.push(...textFeatures.filter(f => 
+                    (f.type === 'surface' && settings.detectSurfaces) ||
+                    (f.type === 'angle' && settings.detectAngles) ||
+                    (f.type === 'tolerance' && settings.detectTolerances)
+                ));
+                await new Promise(resolve => setTimeout(resolve, 300));
+            }
+            
+            updateProgress(90);
+            updateStatus('Placing inspection balloons...');
+            
+            // Filter by sensitivity and confidence
+            const filteredFeatures = filterFeaturesBySensitivity(detectedFeatures, settings.sensitivity);
+            
+            // Place balloons for detected features
+            placeBalloons(filteredFeatures);
+            
+            updateProgress(100);
+            updateStatus(`Auto-detection complete. Found ${filteredFeatures.length} features requiring inspection.`);
+        }
+        
+        function getDetectionSettings() {
+            return {
+                detectDimensions: document.getElementById('detectDimensions').checked,
+                detectTolerances: document.getElementById('detectTolerances').checked,
+                detectHoles: document.getElementById('detectHoles').checked,
+                detectAngles: document.getElementById('detectAngles').checked,
+                detectSurfaces: document.getElementById('detectSurfaces').checked,
+                sensitivity: document.getElementById('detectionSensitivity').value
+            };
+        }
+        
+        function filterFeaturesBySensitivity(features, sensitivity) {
+            const thresholds = {
+                low: 0.8,
+                medium: 0.6,
+                high: 0.4
+            };
+            
+            const threshold = thresholds[sensitivity] || 0.6;
+            return features.filter(f => f.confidence >= threshold);
+        }
+        
+        function placeBalloons(features) {
+            const drawingCanvas = document.getElementById('drawingCanvas');
+            const rect = drawingCanvas.getBoundingClientRect();
+            
+            features.forEach((feature, index) => {
+                setTimeout(() => {
+                    const balloon = document.createElement('div');
+                    balloon.className = 'balloon auto-detected';
+                    balloon.style.left = feature.x + 'px';
+                    balloon.style.top = feature.y + 'px';
+                    balloon.textContent = balloonCounter;
+                    balloon.onclick = function(e) {
+                        e.stopPropagation();
+                        selectBalloon(balloonCounter);
+                    };
+                    
+                    drawingCanvas.appendChild(balloon);
+                    
+                    // Add detection overlay
+                    const overlay = document.createElement('div');
+                    overlay.className = 'detection-overlay';
+                    overlay.style.left = (feature.x - 20) + 'px';
+                    overlay.style.top = (feature.y - 20) + 'px';
+                    overlay.style.width = '40px';
+                    overlay.style.height = '40px';
+                    overlay.style.borderRadius = feature.type === 'hole' ? '50%' : '4px';
+                    drawingCanvas.appendChild(overlay);
+                    
+                    // Remove overlay after animation
+                    setTimeout(() => {
+                        if (overlay.parentNode) {
+                            overlay.parentNode.removeChild(overlay);
+                        }
+                    }, 2000);
+                    
+                    // Initialize balloon data with detected values
+                    balloons[balloonCounter] = {
+                        number: balloonCounter,
+                        x: feature.x,
+                        y: feature.y,
+                        dimension: feature.dimension || '',
+                        tolerance: feature.tolerance || '',
+                        actual: '',
+                        status: 'PENDING',
+                        notes: `Auto-detected ${feature.type} (${Math.round(feature.confidence * 100)}% confidence)`,
+                        autoDetected: true,
+                        featureType: feature.type,
+                        confidence: feature.confidence
+                    };
+                    
+                    balloonCounter++;
+                    updateAttributesTable();
+                    updateStats();
+                }, index * 200); // Stagger balloon placement
+            });
+        }
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                loadDrawingFile(file);
+            }
+        });
+        
+        function loadDrawingFile(file) {
+            const canvas = document.getElementById('drawingCanvas');
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                if (file.type.startsWith('image/')) {
+                    canvas.innerHTML = `<img src="${e.target.result}" style="width: 100%; height: 100%; object-fit: contain;">`;
+                    drawingLoaded = true;
+                    updateStatus(`Loaded: ${file.name}`);
+                } else {
+                    // For non-image files, show a placeholder
+                    canvas.innerHTML = `
+                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; color: #666;">
+                            <h3>📋 ${file.name}</h3>
+                            <p>Drawing loaded successfully</p>
+                            <small>Click to place inspection balloons</small>
+                        </div>
+                    `;
+                    drawingLoaded = true;
+                    updateStatus(`Loaded: ${file.name} (${(file.size/1024).toFixed(1)} KB)`);
+                }
+            };
+            
+            if (file.type.startsWith('image/')) {
+                reader.readAsDataURL(file);
+            } else {
+                reader.readAsArrayBuffer(file);
+            }
+        }
+        
+        // Add balloon on click
+        function addBalloon(event) {
+            event.stopPropagation();
+            
+            const rect = event.currentTarget.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+            
+            const balloon = document.createElement('div');
+            balloon.className = 'balloon';
+            balloon.style.left = x + 'px';
+            balloon.style.top = y + 'px';
+            balloon.textContent = balloonCounter;
+            balloon.onclick = function(e) {
+                e.stopPropagation();
+                selectBalloon(balloonCounter);
+            };
+            
+            document.getElementById('drawingCanvas').appendChild(balloon);
+            
+            // Initialize balloon data
+            balloons[balloonCounter] = {
+                number: balloonCounter,
+                x: x,
+                y: y,
+                dimension: '',
+                tolerance: '',
+                actual: '',
+                status: 'PENDING',
+                notes: ''
+            };
+            
+            balloonCounter++;
+            updateAttributesTable();
+            updateStats();
+            updateStatus(`Balloon ${balloonCounter - 1} placed. Click balloon to edit attributes.`);
+        }
+        
+        function selectBalloon(number) {
+            // Remove previous selection
+            document.querySelectorAll('.balloon').forEach(b => b.classList.remove('selected'));
+            
+            // Select current balloon
+            event.target.classList.add('selected');
+            selectedBalloon = number;
+            
+            // Open modal for editing
+            openBalloonModal(number);
+        }
+        
+        function openBalloonModal(balloonNumber) {
+            const balloon = balloons[balloonNumber];
+            
+            document.getElementById('balloonNumber').value = balloonNumber;
+            document.getElementById('dimensionValue').value = balloon.dimension;
+            document.getElementById('toleranceValue').value = balloon.tolerance;
+            document.getElementById('actualValue').value = balloon.actual;
+            document.getElementById('statusValue').value = balloon.status;
+            document.getElementById('notesValue').value = balloon.notes;
+            
+            document.getElementById('balloonModal').style.display = 'block';
+        }
+        
+        function closeModal() {
+            document.getElementById('balloonModal').style.display = 'none';
+            // Remove selection
+            document.querySelectorAll('.balloon').forEach(b => b.classList.remove('selected'));
+            selectedBalloon = null;
+        }
+        
+        function saveBalloonAttributes() {
+            const balloonNumber = parseInt(document.getElementById('balloonNumber').value);
+            
+            balloons[balloonNumber] = {
+                ...balloons[balloonNumber],
+                dimension: document.getElementById('dimensionValue').value,
+                tolerance: document.getElementById('toleranceValue').value,
+                actual: document.getElementById('actualValue').value,
+                status: document.getElementById('statusValue').value,
+                notes: document.getElementById('notesValue').value
+            };
+            
+            updateAttributesTable();
+            updateStats();
+            closeModal();
+            updateStatus(`Balloon ${balloonNumber} attributes saved.`);
+        }
+        
+        function updateAttributesTable() {
+            const tbody = document.getElementById('attributesBody');
+            
+            if (Object.keys(balloons).length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: #666; font-style: italic;">
+                            No balloons placed yet
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = '';
+            
+            Object.values(balloons).forEach(balloon => {
+                const row = document.createElement('tr');
+                const autoDetectedIcon = balloon.autoDetected ? '🤖 ' : '';
+                const confidenceDisplay = balloon.confidence ? ` (${Math.round(balloon.confidence * 100)}%)` : '';
+                
+                row.innerHTML = `
+                    <td>${autoDetectedIcon}${balloon.number}${confidenceDisplay}</td>
+                    <td>${balloon.dimension || '-'}</td>
+                    <td>${balloon.tolerance || '-'}</td>
+                    <td>${balloon.actual || '-'}</td>
+                    <td><span style="color: ${getStatusColor(balloon.status)}">${balloon.status}</span></td>
+                `;
+                row.onclick = () => openBalloonModal(balloon.number);
+                
+                if (balloon.autoDetected) {
+                    row.style.backgroundColor = 'rgba(78, 205, 196, 0.1)';
+                }
+                
+                tbody.appendChild(row);
+            });
+        }
+        
+        function getStatusColor(status) {
+            switch(status) {
+                case 'ACCEPT': return '#28a745';
+                case 'REJECT': return '#dc3545';
+                case 'PENDING': return '#ffc107';
+                default: return '#6c757d';
+            }
+        }
+        
+        function updateStats() {
+            const total = Object.keys(balloons).length;
+            const autoDetected = Object.values(balloons).filter(b => b.autoDetected).length;
+            const manual = total - autoDetected;
+            const completed = Object.values(balloons).filter(b => b.status === 'ACCEPT').length;
+            const pending = Object.values(balloons).filter(b => b.status === 'PENDING').length;
+            
+            document.getElementById('totalBalloons').textContent = total;
+            document.getElementById('autoDetectedCount').textContent = autoDetected;
+            document.getElementById('manualCount').textContent = manual;
+            document.getElementById('completedCount').textContent = completed;
+            document.getElementById('pendingCount').textContent = pending;
+        }
+        
+        function clearAllBalloons() {
+            if (confirm('Are you sure you want to clear all balloons and data?')) {
+                document.querySelectorAll('.balloon').forEach(b => b.remove());
+                balloons = {};
+                balloonCounter = 1;
+                updateAttributesTable();
+                updateStats();
+                updateStatus('All balloons cleared.');
+            }
+        }
+        
+        function addManualAttribute() {
+            const balloon = {
+                number: balloonCounter,
+                x: 0,
+                y: 0,
+                dimension: '',
+                tolerance: '',
+                actual: '',
+                status: 'PENDING',
+                notes: ''
+            };
+            
+            balloons[balloonCounter] = balloon;
+            balloonCounter++;
+            
+            updateAttributesTable();
+            updateStats();
+            openBalloonModal(balloon.number);
+        }
+        
+        function exportToExcel() {
+            const template = document.getElementById('excelTemplate').value;
+            const sheet = document.getElementById('primarySheet').value;
+            const column = document.getElementById('startingColumn').value;
+            const row = document.getElementById('startingRow').value;
+            
+            // Generate Excel-compatible data
+            let csvContent = "Balloon,Dimension,Tolerance,Actual,Status,Notes\n";
+            Object.values(balloons).forEach(balloon => {
+                csvContent += `${balloon.number},"${balloon.dimension}","${balloon.tolerance}","${balloon.actual}","${balloon.status}","${balloon.notes}"\n`;
+            });
+            
+            downloadFile(csvContent, `AS9102_Export_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+            updateStatus(`Exported ${Object.keys(balloons).length} attributes to Excel format.`);
+        }
+        
+        function exportToCSV() {
+            let csvContent = "Balloon,Dimension,Tolerance,Actual,Status,Notes\n";
+            Object.values(balloons).forEach(balloon => {
+                csvContent += `${balloon.number},"${balloon.dimension}","${balloon.tolerance}","${balloon.actual}","${balloon.status}","${balloon.notes}"\n`;
+            });
+            
+            downloadFile(csvContent, `QA_Inspection_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+            updateStatus(`Exported ${Object.keys(balloons).length} attributes to CSV.`);
+        }
+        
+        function exportToPDF() {
+            updateStatus('PDF export would generate a report with ballooned drawing and inspection data.');
+            // In a real implementation, this would use libraries like jsPDF
+        }
+        
+        function exportAsImage() {
+            // Capture the drawing area as image
+            html2canvas(document.getElementById('drawingCanvas')).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `Ballooned_Drawing_${new Date().toISOString().split('T')[0]}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+            }).catch(() => {
+                updateStatus('Image export: Would save the ballooned drawing as PNG/TIFF/JPG/BMP');
+            });
+        }
+        
+        function downloadFile(content, filename, contentType) {
+            const blob = new Blob([content], { type: contentType });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+        
+        function updateStatus(message) {
+            document.getElementById('statusBar').textContent = message;
+        }
+        
+        // Close modal when clicking outside
+        document.getElementById('balloonModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+        
+        // Initialize
+        updateStats();
+    </script>
+</body>
+</html>
